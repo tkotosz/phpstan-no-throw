@@ -1,18 +1,40 @@
 # PHPStan no-throw
 
-Code that declares it throws nothing, for PHPStan: the declaration checked call by call, and
-types that depend on it.
+A PHPStan extension for code that declares it throws nothing. It gives you two things:
 
-PHPStan on its own reports a function promising `@throws void` that throws, or calls `intdiv()`
-or `json_decode()` with the throw flag. It stays silent when that function calls code that says
-nothing about throwing: a promise resting on code that promised nothing. This extension closes
-that gap, and lets a type say what a callable *declares* it throws.
+- **Checks**: code that declares it throws nothing is checked call by call. It may not throw, and
+  it may only call code that also declares it throws nothing.
+- **`DeclaredThrows<'param', T>`**: a PHPDoc type for a return type that depends on whether a
+  callable argument declares it throws nothing.
 
-## Declaring it
+## Why
 
-Code declares it throws nothing with PHPStan's own `@throws void`, or with an attribute you list
-(none by default): on a function, a method, a class (its `__invoke`), a closure, an arrow
-function.
+PHPStan already reports a function marked `@throws void` that throws on its own: an explicit
+`throw`, `intdiv()`, `json_decode()` with `JSON_THROW_ON_ERROR`. It does not report such a
+function when it calls code that says nothing about exceptions:
+
+```php
+function load(int $id): User { … }      // says nothing: may throw anything
+
+/** @throws void */
+function name(int $id): string
+{
+    return load($id)->name;              // PHPStan: no error. This extension: noThrow.mayThrow
+}
+```
+
+The promise rests on code that promised nothing. This extension reports that call.
+
+## Declaring that code throws nothing
+
+There are two ways to declare it, and both mean the same:
+
+- PHPStan's own `@throws void` tag;
+- an attribute class you list in the configuration. The extension has no attribute of its own,
+  and lists none by default.
+
+The declaration can go on a function, a method, a closure or an arrow function. An attribute can
+also go on a class: then it covers the class's `__invoke` method, and only that.
 
 ```php
 /** @throws void */
@@ -21,50 +43,96 @@ function slug(string $title): string
     return strtolower(trim($title));
 }
 
+#[NoThrow]                              // covers __invoke
 final class Total
 {
-    #[NoThrow]
     public function __invoke(Order $order): int { … }
 }
+
+$double = /** @throws void */ static fn (int $n): int => $n * 2;
 ```
+
+## Configuration
 
 ```yaml
 parameters:
     noThrow:
+        # Attribute classes that declare code throws nothing, beside @throws void. Default: none.
         attributes:
-            - App\NoThrow       # your own attribute class, beside @throws void
-        trustBuiltins: true     # code declaring it throws nothing may call PHP's built-in functions
+            - App\NoThrow
+        # Trust PHP's built-in functions, methods and constructors. Default: true.
+        trustBuiltins: true
 ```
+
+`trustBuiltins`: PHPStan's stubs for PHP's built-in code name the exceptions it really throws, so
+by default calling built-in code is fine, and only the exceptions the stubs name are reported
+(`json_decode()` with the throw flag, `intdiv()`). Set it to `false` to report every call into
+built-in code (`strlen()`, `trim()`, `new ArrayObject()`) as well.
 
 ## The checks
 
-Code declaring it throws nothing must not throw, nor call code that does not declare the same:
+Each check runs only on code that declares it throws nothing. Code that declares nothing is not
+checked.
 
-- an explicit `throw`, or a call whose `@throws` (or PHP's own stubs) name an exception: `intdiv()`,
-  `/` and `%` by what may be zero, `json_decode()` with the throw flag (`noThrow.throws`);
-- a call into a function, method, constructor or invokable object that does not declare it throws
-  nothing (`noThrow.mayThrow`);
-- a call to a closure value: what it calls cannot be checked from where it is called
-  (`noThrow.closureCall`);
-- in an arrow function, any call, `new`, `throw` or division: PHPStan does not tell which part of
-  an arrow function may throw, so one declaring it throws nothing calls nothing
-  (`noThrow.arrowFunction`); for more, a closure or a method.
+| Identifier              | Reported when the code…                                                          |
+| ----------------------- | -------------------------------------------------------------------------------- |
+| `noThrow.throws`        | throws an exception it does not catch (see below)                                |
+| `noThrow.mayThrow`      | calls a function, method, constructor or invokable object that does not declare it throws nothing |
+| `noThrow.closureCall`   | calls a closure held in a variable                                               |
+| `noThrow.arrowFunction` | is an arrow function that calls anything, creates an object, throws or divides   |
 
-PHP's built-in functions are trusted (a setting): their stubs name what they really throw. An
-exception caught in the body (`catch (\Throwable)`) is not thrown.
+**`noThrow.throws`**: an exception PHPStan knows about: a `throw`, a call whose `@throws` (or
+PHP's stubs) names an exception, and `/` or `%` by a value that may be zero
+(`DivisionByZeroError`). For `@throws void` code PHPStan reports these too (`throws.void`), so you
+see both errors; for attribute-marked code only this one.
+
+**`noThrow.mayThrow`**: a call into code that does not declare it throws nothing (with
+`@throws void` or a listed attribute), whatever its body does. Code with a `@throws` tag naming an
+exception is reported as `noThrow.throws` instead.
+
+**`noThrow.closureCall`**: a closure's body is checked where the closure is written, not where it
+is called, so calling one from a variable cannot be checked. Use a method that declares it throws
+nothing instead.
+
+**`noThrow.arrowFunction`**: PHPStan does not tell which part of an arrow function may throw, so
+an arrow function that declares it throws nothing may not call anything at all, not even
+built-in functions. For anything more, use a closure or a method: those are checked call by call.
+
+### Catching exceptions
+
+An exception caught in the body is not thrown. A known exception can be caught by its class
+(`catch (\JsonException)` clears `json_decode()` with the throw flag). A call into code that does
+not declare it throws nothing may throw anything, so only `catch (\Throwable)` clears it:
+
+```php
+/** @throws void */
+function nameOrNull(int $id): ?string
+{
+    try {
+        return load($id)->name;
+    } catch (\Throwable) {
+        return null;
+    }
+}
+```
 
 ## DeclaredThrows
 
-`DeclaredThrows<'param', T>` in a return type is `T`, unless the callable given for the parameter
-`param` declares it throws nothing; then nothing. It is answered at each call, from the argument
-as written: a closure declaring nothing gives `T`, whatever is in it. For an API whose result
-depends on its callable throwing, typed in plain PHPDoc:
+`DeclaredThrows<'param', T>` is for a return type that depends on whether a callable argument
+declares it throws nothing. `param` names the parameter that takes the callable. At each call:
+
+- if the callable given for `param` declares it throws nothing, `DeclaredThrows<…>` becomes
+  `never` and drops out of the return type;
+- otherwise it becomes `T`.
+
+Inside the function or method itself, it is always `T`, so the body may return a `T`.
 
 ```php
 final class Attempt
 {
     /**
-     * The work's result, or a Failure in place of its exception: none when the work declares it throws nothing.
+     * Runs the work. Gives a Failure in place of the work's exception, which cannot happen
+     * when the work declares it throws nothing.
      *
      * @template T
      * @param callable(): T $work
@@ -73,13 +141,25 @@ final class Attempt
     public function run(callable $work): mixed { … }
 }
 
-$attempt->run(static fn (): int => 1);                     // int|Failure
-$attempt->run(/** @throws void */ static fn (): int => 1); // int
+$attempt->run(static fn (): int => $total);                     // int|Failure
+$attempt->run(/** @throws void */ static fn (): int => $total); // int
+$attempt->run(new Total());                                     // int (Total is #[NoThrow])
 ```
 
-It works for method calls, static calls and function calls, the argument given by position or by
-name. A closure given in a variable cannot be read where it was written: it counts as one that may
-throw.
+Only the argument as written at the call is read:
+
+| Argument                                                          | Declares it throws nothing?               |
+| ----------------------------------------------------------------- | ----------------------------------------- |
+| a closure or arrow function written there, with a declaration     | yes                                       |
+| an object whose class or `__invoke` has a listed attribute, or whose `__invoke` has `@throws void` | yes |
+| a closure or arrow function written there without a declaration   | no, whatever its body does                |
+| a closure in a variable, a first-class callable (`foo(...)`), a callable string or array | no, its declaration cannot be read there |
+
+It works for method calls, static method calls and function calls, with the argument given by
+position or by name.
+
+The type trusts the declaration, and the checks make the declaration true: run both, and a
+callable that declares it throws nothing really does not.
 
 ## Installation
 
@@ -88,7 +168,7 @@ composer require --dev pipeline/phpstan-no-throw
 ```
 
 With [phpstan/extension-installer](https://github.com/phpstan/extension-installer) it is picked up
-by itself; otherwise include it in your PHPStan configuration:
+automatically. Otherwise include it in your PHPStan configuration:
 
 ```yaml
 includes:
@@ -99,11 +179,12 @@ Requires PHP 8.4 or later and PHPStan 2.4 or later.
 
 ## Notes
 
-- `DeclaredThrows` implements PHPStan's late-resolvable types as its guide to custom PHPDoc types
-  shows; that interface is outside PHPStan's backward-compatibility promise, so a minor PHPStan
-  release may need an update of this package.
-- A closure's PHPDoc written in an argument list belongs to the argument, for the parser; it is read
-  from just before the closure.
+- `DeclaredThrows` is built on PHPStan's late-resolvable types, as PHPStan's guide to custom PHPDoc
+  types shows. That interface is outside PHPStan's backward-compatibility promise, so a minor
+  PHPStan release may require an update of this package.
+- In an argument list, the PHP parser attaches a doc comment to the argument, not to the closure
+  after it. The extension reads the doc comment written just before the closure, so
+  `run(/** @throws void */ static fn () => …)` works as expected.
 
 ## Development
 
