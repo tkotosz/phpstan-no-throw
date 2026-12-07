@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\PHPStan\NoThrow;
+namespace Turnout\PHPStan\NoThrow;
 
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
