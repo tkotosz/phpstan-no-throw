@@ -9,9 +9,12 @@ use PhpParser\Node\Expr;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PHPStan\Analyser\Scope;
+use PHPStan\Reflection\ParametersAcceptor;
 use PHPStan\Reflection\ParametersAcceptorSelector;
 use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Type\ErrorType;
 use PHPStan\Type\ExpressionTypeResolverExtension;
+use PHPStan\Type\NeverType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeTraverser;
@@ -22,7 +25,8 @@ use PHPStan\Type\TypeUtils;
  * (`DeclaredThrows<'param', T>`): answered from the argument as written. A closure or an arrow
  * function declares it with a configured attribute or `@throws void` where it is written; an
  * object with one on its class or `__invoke`, or `@throws void` on `__invoke`. Anything else (a
- * closure declaring nothing, a closure given in a variable, a callable string) may throw.
+ * closure declaring nothing, a closure given in a variable, a callable string) may throw. A call
+ * whose arguments leave its template types unresolved is not answered (see unsettled()).
  */
 final readonly class CallSiteDeclaredThrows implements ExpressionTypeResolverExtension
 {
@@ -51,6 +55,9 @@ final readonly class CallSiteDeclaredThrows implements ExpressionTypeResolverExt
         }
         $args = $expr->getArgs();
         $acceptor = ParametersAcceptorSelector::selectFromArgs($scope, $args, $variants);
+        if (self::unsettled($acceptor)) {
+            return null;
+        }
         // each parameter asked about: does its argument, as written, declare it throws nothing?
         $promised = [];
         foreach ($acceptor->getParameters() as $position => $parameter) {
@@ -81,6 +88,22 @@ final readonly class CallSiteDeclaredThrows implements ExpressionTypeResolverExt
         $name = $expr->name->toString();
 
         return $on->hasMethod($name)->yes() ? $on->getMethod($name, $scope)->getVariants() : null;
+    }
+
+    /**
+     * Whether the arguments leave a template type of the call unresolved (PHPStan reports it:
+     * "Unable to resolve the template type"). Nothing said about such a call would be right, and
+     * another extension may know what its arguments stand for.
+     */
+    private static function unsettled(ParametersAcceptor $acceptor): bool
+    {
+        foreach ($acceptor->getResolvedTemplateTypeMap()->getTypes() as $type) {
+            if ($type instanceof ErrorType || ($type instanceof NeverType && !$type->isExplicit())) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @param array<Arg> $args */

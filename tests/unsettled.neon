@@ -1,0 +1,5 @@
+services:
+    -
+        class: Tkotosz\PHPStan\NoThrow\Tests\AnswersClassNames
+        tags:
+            - phpstan.broker.expressionTypeResolverExtension
