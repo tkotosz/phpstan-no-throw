@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Turnout\PHPStan\NoThrow\Tests\Data;
+namespace Tkotosz\PHPStan\NoThrow\Tests\Data;
 
 /** The attribute the tests' configuration lists (tests/config.neon). */
 #[\Attribute(\Attribute::TARGET_CLASS | \Attribute::TARGET_METHOD | \Attribute::TARGET_FUNCTION)]

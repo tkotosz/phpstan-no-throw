@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Turnout\PHPStan\NoThrow\Tests\Data\DeclaredThrows;
+namespace Tkotosz\PHPStan\NoThrow\Tests\Data\DeclaredThrows;
 
-use Turnout\PHPStan\NoThrow\Tests\Data\Quiet;
-use Turnout\PHPStan\NoThrow\Tests\Data\Unlisted;
+use Tkotosz\PHPStan\NoThrow\Tests\Data\Quiet;
+use Tkotosz\PHPStan\NoThrow\Tests\Data\Unlisted;
 
 use function PHPStan\Testing\assertType;
 
@@ -50,21 +50,21 @@ function t(Attempt $attempt): void
     assertType('1', $attempt->run(/** @throws void */ static fn (): int => 1));
     assertType('1', $attempt->run(/** @throws void */ static function (): int { return 1; }));
     // declaring nothing: it may throw, whatever is in it
-    assertType('1|Turnout\PHPStan\NoThrow\Tests\Data\DeclaredThrows\Failure', $attempt->run(static fn (): int => 1));
+    assertType('1|Tkotosz\PHPStan\NoThrow\Tests\Data\DeclaredThrows\Failure', $attempt->run(static fn (): int => 1));
     // an attribute not listed, or a mention in prose: no declaration
-    assertType('1|Turnout\PHPStan\NoThrow\Tests\Data\DeclaredThrows\Failure', $attempt->run(#[Unlisted] static fn (): int => 1));
-    assertType('1|Turnout\PHPStan\NoThrow\Tests\Data\DeclaredThrows\Failure', $attempt->run(/** unlike `@throws void`, said in passing */ static fn (): int => 1));
+    assertType('1|Tkotosz\PHPStan\NoThrow\Tests\Data\DeclaredThrows\Failure', $attempt->run(#[Unlisted] static fn (): int => 1));
+    assertType('1|Tkotosz\PHPStan\NoThrow\Tests\Data\DeclaredThrows\Failure', $attempt->run(/** unlike `@throws void`, said in passing */ static fn (): int => 1));
     // an object: on its class or __invoke
-    assertType('int|Turnout\PHPStan\NoThrow\Tests\Data\DeclaredThrows\Failure', $attempt->run(new Plain()));
+    assertType('int|Tkotosz\PHPStan\NoThrow\Tests\Data\DeclaredThrows\Failure', $attempt->run(new Plain()));
     assertType('int', $attempt->run(new Marked()));
     assertType('int', $attempt->run(new MarkedInvoke()));
     assertType('int', $attempt->run(new Declared()));
     // a closure in a variable: what it declared is not known at the call
     $quiet = #[Quiet] static fn (): int => 1;
-    assertType('1|Turnout\PHPStan\NoThrow\Tests\Data\DeclaredThrows\Failure', $attempt->run($quiet));
+    assertType('1|Tkotosz\PHPStan\NoThrow\Tests\Data\DeclaredThrows\Failure', $attempt->run($quiet));
     // a static method and a function, the argument by name
     assertType('1', Attempt::once(#[Quiet] static fn (): int => 1));
-    assertType('1|Turnout\PHPStan\NoThrow\Tests\Data\DeclaredThrows\Failure', Attempt::once(static fn (): int => 1));
+    assertType('1|Tkotosz\PHPStan\NoThrow\Tests\Data\DeclaredThrows\Failure', Attempt::once(static fn (): int => 1));
     assertType('1', attempt(work: /** @throws void */ static fn (): int => 1));
-    assertType('1|Turnout\PHPStan\NoThrow\Tests\Data\DeclaredThrows\Failure', attempt(work: static fn (): int => 1));
+    assertType('1|Tkotosz\PHPStan\NoThrow\Tests\Data\DeclaredThrows\Failure', attempt(work: static fn (): int => 1));
 }

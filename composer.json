@@ -1,5 +1,5 @@
 {
-    "name": "turnout/phpstan-no-throw",
+    "name": "tkotosz/phpstan-no-throw",
     "description": "Code that declares it throws nothing, for PHPStan: @throws void or an attribute, checked call by call, and DeclaredThrows<'param', T> for types that depend on it",
     "type": "phpstan-extension",
     "keywords": [
@@ -19,12 +19,12 @@
     },
     "autoload": {
         "psr-4": {
-            "Turnout\\PHPStan\\NoThrow\\": "src/"
+            "Tkotosz\\PHPStan\\NoThrow\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "Turnout\\PHPStan\\NoThrow\\Tests\\": "tests/"
+            "Tkotosz\\PHPStan\\NoThrow\\Tests\\": "tests/"
         },
         "classmap": [
             "tests/data/"

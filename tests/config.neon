@@ -1,4 +1,4 @@
 parameters:
     noThrow:
         attributes:
-            - Turnout\PHPStan\NoThrow\Tests\Data\Quiet
+            - Tkotosz\PHPStan\NoThrow\Tests\Data\Quiet
