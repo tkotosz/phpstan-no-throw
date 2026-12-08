@@ -33,7 +33,7 @@ final class ChecksTest extends RuleTestCase
     public function testEveryClaimIsChecked(): void
     {
         $class = 'Tkotosz\PHPStan\NoThrow\Tests\Data\Claims';
-        $says = 'which does not say it throws nothing (#[Quiet] or @throws void).';
+        $says = 'which does not say it throws nothing (#[NoThrow] or #[Quiet] or @throws void).';
         $arrow = 'PHPStan cannot check an arrow function call by call: use a closure, or a class.';
         // nothing reported for Passes (marked callees, built-ins, a marked invokable), the marked
         // closure creating a Marked, the arrow functions that call nothing, the unlisted attribute
@@ -49,6 +49,7 @@ final class ChecksTest extends RuleTestCase
             ["$class\\CallsAClosure::__invoke() is #[Quiet] but calls a closure: what the closure calls cannot be checked from where it is called; use a method declaring it throws nothing.", 65],
             ["$class\\declaredQuiet() is @throws void but calls helper(), $says", 73],
             ["The arrow function is @throws void but calls a function. $arrow", 76],
+            ["$class\\knownByDefault() is #[NoThrow] but calls helper(), $says", 89],
         ]);
     }
 

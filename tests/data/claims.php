@@ -81,3 +81,10 @@ function unlisted(string $value): string
 {
     throw new \RuntimeException($value);
 }
+
+// tkotosz/no-throw's attribute is a claim without being listed
+#[\Tkotosz\NoThrow\NoThrow]
+function knownByDefault(string $value): string
+{
+    return helper($value);
+}
