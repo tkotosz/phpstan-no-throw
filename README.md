@@ -127,6 +127,10 @@ declares it throws nothing. `param` names the parameter that takes the callable.
 
 Inside the function or method itself, it is always `T`, so the body may return a `T`.
 
+A call whose arguments leave its template types unresolved (PHPStan reports "Unable to resolve the
+template type") is not answered: what it returns is left to PHPStan, or to another extension that
+knows what the arguments stand for.
+
 ```php
 final class Attempt
 {
