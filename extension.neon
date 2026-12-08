@@ -15,24 +15,24 @@ parametersSchema:
 
 services:
     -
-        class: Turnout\PHPStan\NoThrow\Markers
+        class: Tkotosz\PHPStan\NoThrow\Markers
         arguments:
             attributes: %noThrow.attributes%
     -
-        class: Turnout\PHPStan\NoThrow\NoThrowCheck
+        class: Tkotosz\PHPStan\NoThrow\NoThrowCheck
         arguments:
             trustBuiltins: %noThrow.trustBuiltins%
     -
-        class: Turnout\PHPStan\NoThrow\DeclaredThrowsTypeNodeResolverExtension
+        class: Tkotosz\PHPStan\NoThrow\DeclaredThrowsTypeNodeResolverExtension
         tags:
             - phpstan.phpDoc.typeNodeResolverExtension
     -
-        class: Turnout\PHPStan\NoThrow\CallSiteDeclaredThrows
+        class: Tkotosz\PHPStan\NoThrow\CallSiteDeclaredThrows
         tags:
             - phpstan.broker.expressionTypeResolverExtension
 
 rules:
-    - Turnout\PHPStan\NoThrow\NoThrowMethodRule
-    - Turnout\PHPStan\NoThrow\NoThrowFunctionRule
-    - Turnout\PHPStan\NoThrow\NoThrowClosureRule
-    - Turnout\PHPStan\NoThrow\NoThrowArrowFunctionRule
+    - Tkotosz\PHPStan\NoThrow\NoThrowMethodRule
+    - Tkotosz\PHPStan\NoThrow\NoThrowFunctionRule
+    - Tkotosz\PHPStan\NoThrow\NoThrowClosureRule
+    - Tkotosz\PHPStan\NoThrow\NoThrowArrowFunctionRule

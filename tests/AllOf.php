@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Turnout\PHPStan\NoThrow\Tests;
+namespace Tkotosz\PHPStan\NoThrow\Tests;
 
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;

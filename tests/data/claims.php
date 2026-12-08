@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Turnout\PHPStan\NoThrow\Tests\Data\Claims;
+namespace Tkotosz\PHPStan\NoThrow\Tests\Data\Claims;
 
-use Turnout\PHPStan\NoThrow\Tests\Data\Quiet as NoThrow;
+use Tkotosz\PHPStan\NoThrow\Tests\Data\Quiet as NoThrow;
 
 final class Plain { public function __construct(public string $value) {} }
 final class Marked { #[NoThrow] public function __construct(public string $value) {} }
@@ -76,7 +76,7 @@ function declaredQuiet(string $value): string
 $declaredArrow = /** @throws void */ static fn (string $value): int => strlen($value);
 
 // an attribute the configuration does not list is no claim: nothing checked
-#[\Turnout\PHPStan\NoThrow\Tests\Data\Unlisted]
+#[\Tkotosz\PHPStan\NoThrow\Tests\Data\Unlisted]
 function unlisted(string $value): string
 {
     throw new \RuntimeException($value);

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Turnout\PHPStan\NoThrow\Tests;
+namespace Tkotosz\PHPStan\NoThrow\Tests;
 
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
-use Turnout\PHPStan\NoThrow\NoThrowArrowFunctionRule;
-use Turnout\PHPStan\NoThrow\NoThrowClosureRule;
-use Turnout\PHPStan\NoThrow\NoThrowFunctionRule;
-use Turnout\PHPStan\NoThrow\NoThrowMethodRule;
+use Tkotosz\PHPStan\NoThrow\NoThrowArrowFunctionRule;
+use Tkotosz\PHPStan\NoThrow\NoThrowClosureRule;
+use Tkotosz\PHPStan\NoThrow\NoThrowFunctionRule;
+use Tkotosz\PHPStan\NoThrow\NoThrowMethodRule;
 
 /**
  * Every claim to throw nothing in tests/data/claims.php checked, by all four rules at once.
@@ -32,7 +32,7 @@ final class ChecksTest extends RuleTestCase
 
     public function testEveryClaimIsChecked(): void
     {
-        $class = 'Turnout\PHPStan\NoThrow\Tests\Data\Claims';
+        $class = 'Tkotosz\PHPStan\NoThrow\Tests\Data\Claims';
         $says = 'which does not say it throws nothing (#[Quiet] or @throws void).';
         $arrow = 'PHPStan cannot check an arrow function call by call: use a closure, or a class.';
         // nothing reported for Passes (marked callees, built-ins, a marked invokable), the marked
