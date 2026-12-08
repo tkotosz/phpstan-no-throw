@@ -1,8 +1,8 @@
-# Code that declares it throws nothing: @throws void, or an attribute listed under noThrow.attributes.
+# Code that declares it throws nothing: @throws void, #[Tkotosz\NoThrow\NoThrow], or an attribute listed under noThrow.attributes.
 # Picked up by phpstan/extension-installer, or included by hand.
 parameters:
     noThrow:
-        # the attributes that declare code throws nothing, beside @throws void (none by default)
+        # more attributes that declare code throws nothing, beside @throws void and Tkotosz\NoThrow\NoThrow (none by default)
         attributes: []
         # code declaring it throws nothing may call PHP's built-in functions: their stubs name what they throw
         trustBuiltins: true

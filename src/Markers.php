@@ -17,9 +17,16 @@ use PHPStan\Reflection\ClassReflection;
  */
 final readonly class Markers
 {
-    /** @param list<string> $attributes the attribute classes that mean "throws nothing" */
-    public function __construct(private array $attributes)
+    /** The attribute every project has: `tkotosz/no-throw`'s (known by name: the package is not needed here). */
+    public const string NO_THROW = 'Tkotosz\\NoThrow\\NoThrow';
+
+    /** @var list<string> the attribute classes that mean "throws nothing" */
+    private array $attributes;
+
+    /** @param list<string> $attributes more attribute classes that mean "throws nothing" (configured) */
+    public function __construct(array $attributes)
     {
+        $this->attributes = array_values(array_unique([self::NO_THROW, ...$attributes]));
     }
 
     /** The markers, as a reminder in a message: `#[NoThrow] or @throws void`. */

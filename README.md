@@ -30,8 +30,8 @@ The promise rests on code that promised nothing. This extension reports that cal
 There are two ways to declare it, and both mean the same:
 
 - PHPStan's own `@throws void` tag;
-- an attribute class you list in the configuration. The extension has no attribute of its own,
-  and lists none by default.
+- an attribute: `#[NoThrow]` from `tkotosz/no-throw` (`Tkotosz\NoThrow\NoThrow`), known without
+  any configuration, or one of your own listed in the configuration.
 
 The declaration can go on a function, a method, a closure or an arrow function. An attribute can
 also go on a class: then it covers the class's `__invoke` method, and only that.
@@ -57,7 +57,8 @@ $double = /** @throws void */ static fn (int $n): int => $n * 2;
 ```yaml
 parameters:
     noThrow:
-        # Attribute classes that declare code throws nothing, beside @throws void. Default: none.
+        # More attribute classes that declare code throws nothing, beside @throws void and
+        # Tkotosz\NoThrow\NoThrow (always known). Default: none.
         attributes:
             - App\NoThrow
         # Trust PHP's built-in functions, methods and constructors. Default: true.
