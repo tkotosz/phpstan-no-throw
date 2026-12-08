@@ -29,8 +29,19 @@ jobs:
           - { php: '8.5' }
           - { php: '8.6' }
           - { php: '8.4', lowest: true }
+    defaults:
+      run:
+        working-directory: phpstan-no-throw
     steps:
       - uses: actions/checkout@v7
+        with:
+          path: phpstan-no-throw
+
+      # The attribute it knows by default, taken from beside it (a composer path repository)
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/no-throw
+          path: no-throw
 
       - uses: shivammathur/setup-php@v2
         with:
