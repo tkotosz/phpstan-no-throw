@@ -6,10 +6,12 @@ namespace Tkotosz\PHPStan\NoThrow;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PHPStan\Analyser\Scope;
 use PHPStan\Analyser\ThrowPoint;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\RuleErrorBuilder;
+use PHPStan\TrinaryLogic;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\VerbosityLevel;
 
@@ -54,12 +56,7 @@ final readonly class NoThrowCheck
         }
 
         // one report per place and message: PHPStan may give the same call more than one throw point
-        $unique = [];
-        foreach ($errors as $error) {
-            $unique[$error->getLine() . ' ' . $error->getMessage()] ??= $error;
-        }
-
-        return array_values($unique);
+        return array_values(array_unique($errors, SORT_REGULAR));
     }
 
     /** A closure (a value) called: its body was checked, if at all, where it was written. */
@@ -78,68 +75,94 @@ final readonly class NoThrowCheck
         return false;
     }
 
-    /** A call to let pass: into a NoThrow callee, or (the setting) into one of PHP's built-in functions. */
+    /** A call to let pass: into code declaring it throws nothing, or (the setting) into PHP's built-in code. */
     private function trusted(ThrowPoint $point): bool
     {
         $call = $point->getNode();
         $scope = $point->getScope();
-        if ($call instanceof Expr\FuncCall && $call->name instanceof Node\Name && $this->reflection->hasFunction($call->name, $scope)) {
-            $function = $this->reflection->getFunction($call->name, $scope);
 
-            return ($this->trustBuiltins && $function->isBuiltin()) || $this->markers->inAttributes($function->getAttributes()) !== null;
-        }
-        if ($call instanceof Expr\FuncCall && $call->name instanceof Expr) {
-            // an invokable object called: PHPStan also gives the call to its __invoke, which is
-            // checked there (marked or not); this point is the same call
-            $classes = $scope->getType($call->name)->getObjectClassReflections();
-
-            return $classes !== [] && array_all($classes, static fn ($class): bool => $class->hasMethod('__invoke'));
-        }
-        if ($call instanceof Expr\New_ && $call->class instanceof Node\Name) {
-            $class = $scope->resolveName($call->class);
-            if (!$this->reflection->hasClass($class)) {
-                return false;
-            }
-            $reflection = $this->reflection->getClass($class);
-            if (!$reflection->hasConstructor()) {
-                return true;
-            }
-            $constructor = $reflection->getConstructor();
-
-            return ($this->trustBuiltins && $constructor->isBuiltin() === true) || $this->markers->inAttributes($constructor->getAttributes()) !== null;
-        }
-        if (($call instanceof Expr\MethodCall || $call instanceof Expr\StaticCall) && $call->name instanceof Node\Identifier) {
-            $on = match (true) {
-                $call instanceof Expr\MethodCall => $scope->getType($call->var),
-                $call->class instanceof Node\Name => new ObjectType($scope->resolveName($call->class)),
-                default => null,
-            };
-            $classes = $on?->getObjectClassReflections() ?? [];
-            foreach ($classes as $class) {
-                if (!$class->hasMethod($call->name->toString())) {
-                    return false;
-                }
-                $method = $class->getMethod($call->name->toString(), $scope);
-                if (!(($this->trustBuiltins && $method->isBuiltin() === true) || $this->markers->inAttributes($method->getAttributes()) !== null)) {
-                    return false;
-                }
-            }
-
-            return $classes !== [];
-        }
-
-        return false;
+        return match (true) {
+            $call instanceof Expr\FuncCall => $this->trustedFunctionCall($call, $scope),
+            $call instanceof Expr\New_ => $this->trustedNew($call, $scope),
+            $call instanceof Expr\MethodCall, $call instanceof Expr\StaticCall => $this->trustedMethodCall($call, $scope),
+            default => false,
+        };
     }
 
+    private function trustedFunctionCall(Expr\FuncCall $call, Scope $scope): bool
+    {
+        if ($call->name instanceof Expr) {
+            // an object called: PHPStan also gives the call to its __invoke, which is checked there
+            // (declared or not); this point is the same call. (A closure is handled before.)
+            return $scope->getType($call->name)->getObjectClassReflections() !== [];
+        }
+        if (!$this->reflection->hasFunction($call->name, $scope)) {
+            return false;
+        }
+        $function = $this->reflection->getFunction($call->name, $scope);
+
+        return ($this->trustBuiltins && $function->isBuiltin()) || $this->markers->inAttributes($function->getAttributes()) !== null;
+    }
+
+    private function trustedNew(Expr\New_ $call, Scope $scope): bool
+    {
+        if (!$call->class instanceof Node\Name || !$this->reflection->hasClass($scope->resolveName($call->class))) {
+            return false;
+        }
+        $class = $this->reflection->getClass($scope->resolveName($call->class));
+        if (!$class->hasConstructor()) {
+            return true;
+        }
+        $constructor = $class->getConstructor();
+
+        return ($this->trustBuiltins && self::isYes($constructor->isBuiltin())) || $this->markers->inAttributes($constructor->getAttributes()) !== null;
+    }
+
+    /** Trusted if the method declares it throws nothing on every class the call may go to. */
+    private function trustedMethodCall(Expr\MethodCall|Expr\StaticCall $call, Scope $scope): bool
+    {
+        if (!$call->name instanceof Node\Identifier) {
+            return false;
+        }
+        $on = match (true) {
+            $call instanceof Expr\MethodCall => $scope->getType($call->var),
+            $call->class instanceof Node\Name => new ObjectType($scope->resolveName($call->class)),
+            // a class name or an object in a variable: `$class::create()`
+            default => $scope->getType($call->class)->getObjectTypeOrClassStringObjectType(),
+        };
+        $classes = $on->getObjectClassReflections();
+        foreach ($classes as $class) {
+            if (!$class->hasMethod($call->name->toString())) {
+                return false;
+            }
+            $method = $class->getMethod($call->name->toString(), $scope);
+            if (!(($this->trustBuiltins && self::isYes($method->isBuiltin())) || $this->markers->onMethod($method->getDeclaringClass(), $method) !== null)) {
+                return false;
+            }
+        }
+
+        return $classes !== [];
+    }
+
+    /** A method's isBuiltin(): a bool, or (for most methods) a TrinaryLogic. */
+    private static function isYes(TrinaryLogic|bool $answer): bool
+    {
+        return $answer instanceof TrinaryLogic ? $answer->yes() : $answer;
+    }
+
+    /** The code called, as the message names it: `helper()`, `new Plain()`, `run()`, or `code`. */
     private static function callee(ThrowPoint $point): string
     {
         $call = $point->getNode();
-
-        return match (true) {
-            $call instanceof Expr\FuncCall && $call->name instanceof Node\Name => $call->name->toString() . '()',
-            $call instanceof Expr\New_ && $call->class instanceof Node\Name => 'new ' . $call->class->toString() . '()',
-            ($call instanceof Expr\MethodCall || $call instanceof Expr\StaticCall) && $call->name instanceof Node\Identifier => $call->name->toString() . '()',
-            default => 'code',
+        $name = match (true) {
+            $call instanceof Expr\FuncCall, $call instanceof Expr\MethodCall, $call instanceof Expr\StaticCall => $call->name,
+            $call instanceof Expr\New_ => $call->class,
+            default => null,
         };
+        if (!$name instanceof Node\Name && !$name instanceof Node\Identifier) {
+            return 'code';
+        }
+
+        return ($call instanceof Expr\New_ ? 'new ' : '') . $name->toString() . '()';
     }
 }

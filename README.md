@@ -1,5 +1,9 @@
 # PHPStan no-throw
 
+[![License](https://poser.pugx.org/tkotosz/phpstan-no-throw/license)](https://packagist.org/packages/tkotosz/phpstan-no-throw)
+[![Latest Stable Version](https://poser.pugx.org/tkotosz/phpstan-no-throw/version)](https://packagist.org/packages/tkotosz/phpstan-no-throw)
+[![CI](https://github.com/tkotosz/phpstan-no-throw/actions/workflows/ci.yml/badge.svg)](https://github.com/tkotosz/phpstan-no-throw/actions/workflows/ci.yml)
+
 A PHPStan extension for code that declares it throws nothing. It gives you two things:
 
 - **Checks**: code that declares it throws nothing is checked call by call. It may not throw, and
@@ -29,12 +33,17 @@ The promise rests on code that promised nothing. This extension reports that cal
 
 There are two ways to declare it, and both mean the same:
 
-- PHPStan's own `@throws void` tag;
+- PHPStan's own `@throws void` tag (or `@phpstan-throws void`);
 - an attribute: `#[NoThrow]` from `tkotosz/no-throw` (`Tkotosz\NoThrow\NoThrow`), known without
   any configuration, or one of your own listed in the configuration.
 
 The declaration can go on a function, a method, a closure or an arrow function. An attribute can
 also go on a class: then it covers the class's `__invoke` method, and only that.
+
+A method that overrides or implements one declaring it throws nothing must declare it too
+(`noThrow.notRepeated`), because callers going through the parent or the interface rely on it.
+`@throws void` is carried over by PHPStan itself: a method without a `@throws` tag of its own takes
+the parent's. An attribute is not carried over, as PHP does not carry attributes over: repeat it.
 
 ```php
 /** @throws void */
@@ -46,7 +55,9 @@ function slug(string $title): string
 #[NoThrow]                              // covers __invoke
 final class Total
 {
-    public function __invoke(Order $order): int { … }
+    public function __construct(private Order $order) {}
+
+    public function __invoke(): int { … }
 }
 
 $double = /** @throws void */ static fn (int $n): int => $n * 2;
@@ -73,7 +84,7 @@ built-in code (`strlen()`, `trim()`, `new ArrayObject()`) as well.
 ## The checks
 
 Each check runs only on code that declares it throws nothing. Code that declares nothing is not
-checked.
+checked (`noThrow.notRepeated` runs on a method overriding or implementing such code).
 
 | Identifier              | Reported when the code…                                                          |
 | ----------------------- | -------------------------------------------------------------------------------- |
@@ -81,6 +92,7 @@ checked.
 | `noThrow.mayThrow`      | calls a function, method, constructor or invokable object that does not declare it throws nothing |
 | `noThrow.closureCall`   | calls a closure held in a variable                                               |
 | `noThrow.arrowFunction` | is an arrow function that calls anything, creates an object, throws or divides   |
+| `noThrow.notRepeated`   | overrides or implements such code without declaring it throws nothing itself     |
 
 **`noThrow.throws`**: an exception PHPStan knows about: a `throw`, a call whose `@throws` (or
 PHP's stubs) names an exception, and `/` or `%` by a value that may be zero
@@ -98,6 +110,24 @@ nothing instead.
 **`noThrow.arrowFunction`**: PHPStan does not tell which part of an arrow function may throw, so
 an arrow function that declares it throws nothing may not call anything at all, not even
 built-in functions. For anything more, use a closure or a method: those are checked call by call.
+
+**`noThrow.notRepeated`**: a call through an interface or a parent class trusts the method it
+names there. The method that really runs must keep that promise, so it is checked too: it has to
+declare it throws nothing itself. Constructors and private methods override nothing and are left
+alone.
+
+```php
+interface Clock
+{
+    #[NoThrow]
+    public function now(): int;
+}
+
+final class SystemClock implements Clock
+{
+    public function now(): int { … }    // noThrow.notRepeated: add #[NoThrow]
+}
+```
 
 ### Catching exceptions
 
@@ -148,7 +178,7 @@ final class Attempt
 
 $attempt->run(static fn (): int => $total);                     // int|Failure
 $attempt->run(/** @throws void */ static fn (): int => $total); // int
-$attempt->run(new Total());                                     // int (Total is #[NoThrow])
+$attempt->run(new Total($order));                               // int (Total is #[NoThrow])
 ```
 
 Only the argument as written at the call is read:
@@ -184,6 +214,9 @@ Requires PHP 8.4 or later and PHPStan 2.4 or later.
 
 ## Notes
 
+- The checks rely on PHPStan's `exceptions.implicitThrows` (on by default): a call into code that
+  says nothing about exceptions is a place an exception may come from. With it turned off, PHPStan
+  assumes such code throws nothing, and `noThrow.mayThrow` is never reported.
 - `DeclaredThrows` is built on PHPStan's late-resolvable types, as PHPStan's guide to custom PHPDoc
   types shows. That interface is outside PHPStan's backward-compatibility promise, so a minor
   PHPStan release may require an update of this package.
@@ -197,6 +230,7 @@ Requires PHP 8.4 or later and PHPStan 2.4 or later.
 composer install
 vendor/bin/phpunit                 # the checks (RuleTestCase) and DeclaredThrows (TypeInferenceTestCase)
 vendor/bin/phpstan analyse         # level max
+infection                          # mutation testing (needs pcov or Xdebug)
 ```
 
 ## License

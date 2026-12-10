@@ -27,9 +27,9 @@ final readonly class NoThrowFunctionRule implements Rule
 
     public function processNode(Node $node, Scope $scope): array
     {
-        $function = $node->getFunction();
-        $marker = $this->markers->onNode($function->attrGroups, $function->getDocComment()?->getText());
+        $function = $node->getFunctionReflection();
+        $marker = $this->markers->onFunction($function);
 
-        return $marker !== null ? $this->check->check($node->getFunctionReflection()->getName() . '()', $marker, $node->getStatementResult()->getThrowPoints()) : [];
+        return $marker !== null ? $this->check->check($function->getName() . '()', $marker, $node->getStatementResult()->getThrowPoints()) : [];
     }
 }

@@ -1,0 +1,9 @@
+{
+    // Mutation testing: `infection` changes src/ in small ways and checks that a test fails.
+    // The mutants still left are ones that can't change behavior (array_values() on arrays that
+    // are lists already, an explicit or implicit never in a union PHPStan prints the same).
+    "source": {
+        "directories": ["src"]
+    },
+    "minCoveredMsi": 95
+}

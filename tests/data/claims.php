@@ -88,3 +88,78 @@ function knownByDefault(string $value): string
 {
     return helper($value);
 }
+
+// PHPStan's other spelling of the tag
+/** @phpstan-throws void */
+function declaredForPhpstan(string $value): string
+{
+    return helper($value);
+}
+
+// a method without a @throws tag of its own takes the one of the method it implements, as PHPStan
+// reads it: callers trust it, so it is checked
+interface Greets
+{
+    /** @throws void */
+    public function greet(string $value): string;
+}
+
+final class Greeter implements Greets
+{
+    public function greet(string $value): string
+    {
+        return helper($value);
+    }
+}
+
+// a class's attribute covers its __invoke called by name too
+#[NoThrow]
+final class Whisper { public function __invoke(string $value): string { return $value; } }
+
+#[NoThrow]
+function whispers(Whisper $whisper): string
+{
+    return $whisper->__invoke('quiet');
+}
+
+// static calls: on a class name, and on a class name in a variable
+final class Statics
+{
+    #[NoThrow]
+    public static function quiet(): string { return 'quiet'; }
+
+    public static function loud(): string { return 'loud'; }
+
+    /** @param class-string<self> $class */
+    #[NoThrow]
+    public function __invoke(string $class): string
+    {
+        return self::quiet() . $class::quiet() . self::loud() . new \ArrayObject([])->count();
+    }
+}
+
+// a callable: what runs is not known
+#[NoThrow]
+function callsACallable(callable $work): mixed
+{
+    return $work();
+}
+
+// both an attribute and the tag: the attribute is named
+/** @throws void */
+#[NoThrow]
+function both(string $value): string
+{
+    return helper($value);
+}
+
+$arrowTwice = #[NoThrow] static fn (string $value): float => strlen($value) / 2;
+
+// neither a function nor a method: a file included, an anonymous class's constructor
+#[NoThrow]
+function includes(string $file): mixed
+{
+    $anonymous = new class ($file) { public function __construct(public string $file) {} };
+
+    return include $anonymous->file;
+}
