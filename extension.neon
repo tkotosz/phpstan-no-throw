@@ -36,3 +36,4 @@ rules:
     - Tkotosz\PHPStan\NoThrow\NoThrowFunctionRule
     - Tkotosz\PHPStan\NoThrow\NoThrowClosureRule
     - Tkotosz\PHPStan\NoThrow\NoThrowArrowFunctionRule
+    - Tkotosz\PHPStan\NoThrow\NoThrowOverrideRule

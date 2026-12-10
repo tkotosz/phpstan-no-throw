@@ -10,7 +10,8 @@ use PHPStan\Node\MethodReturnStatementsNode;
 use PHPStan\Rules\Rule;
 
 /**
- * A method declaring it throws nothing (or the `__invoke` of a class carrying a listed attribute) checked: see NoThrowCheck.
+ * A method declaring it throws nothing (itself, through the method it overrides with `@throws void`,
+ * or as the `__invoke` of a class carrying an attribute) checked: see NoThrowCheck.
  *
  * @implements Rule<MethodReturnStatementsNode>
  */
@@ -28,10 +29,9 @@ final readonly class NoThrowMethodRule implements Rule
     public function processNode(Node $node, Scope $scope): array
     {
         $class = $node->getClassReflection();
-        $method = $node->getClassMethod();
-        $marker = $this->markers->onNode($method->attrGroups, $method->getDocComment()?->getText())
-            ?? ($node->getMethodName() === '__invoke' ? $this->markers->inAttributes($class->getAttributes()) : null);
+        $method = $node->getMethodReflection();
+        $marker = $this->markers->onMethod($class, $method);
 
-        return $marker !== null ? $this->check->check($class->getName() . '::' . $node->getMethodName() . '()', $marker, $node->getStatementResult()->getThrowPoints()) : [];
+        return $marker !== null ? $this->check->check($class->getName() . '::' . $method->getName() . '()', $marker, $node->getStatementResult()->getThrowPoints()) : [];
     }
 }

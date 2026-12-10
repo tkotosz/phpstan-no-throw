@@ -1,4 +1,6 @@
 parameters:
     noThrow:
         attributes:
+            # listed again: changes nothing
+            - Tkotosz\NoThrow\NoThrow
             - Tkotosz\PHPStan\NoThrow\Tests\Data\Quiet

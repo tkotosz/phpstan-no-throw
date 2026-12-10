@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tkotosz\PHPStan\NoThrow\Tests;
 
 use PHPStan\Testing\TypeInferenceTestCase;
-use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Each `assertType()` in tests/data/unsettled.php: a call whose arguments leave its template types
@@ -13,16 +12,13 @@ use PHPUnit\Framework\Attributes\DataProvider;
  */
 final class UnsettledTest extends TypeInferenceTestCase
 {
-    /** @return iterable<mixed> */
-    public static function assertions(): iterable
+    // analysed in the test, not in a data provider: code run by a data provider counts as covered by
+    // no test, and mutation testing would not run this test against it
+    public function testTheCallIsLeftAlone(): void
     {
-        yield from self::gatherAssertTypes(__DIR__ . '/data/unsettled.php');
-    }
-
-    #[DataProvider('assertions')]
-    public function testTheCallIsLeftAlone(string $assertType, string $file, mixed ...$args): void
-    {
-        $this->assertFileAsserts($assertType, $file, ...$args);
+        foreach (self::gatherAssertTypes(__DIR__ . '/data/unsettled.php') as $assertion) {
+            $this->assertFileAsserts(...$assertion);
+        }
     }
 
     public static function getAdditionalConfigFiles(): array

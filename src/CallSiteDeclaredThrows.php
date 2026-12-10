@@ -44,7 +44,7 @@ final readonly class CallSiteDeclaredThrows implements ExpressionTypeResolverExt
         foreach ($variants as $variant) {
             TypeTraverser::map($variant->getReturnType(), static function (Type $type, callable $traverse) use (&$asked): Type {
                 if ($type instanceof DeclaredThrowsType) {
-                    $asked[$type->parameter] = true;
+                    $asked[] = $type->parameter;
                 }
 
                 return $traverse($type);
@@ -61,7 +61,7 @@ final readonly class CallSiteDeclaredThrows implements ExpressionTypeResolverExt
         // each parameter asked about: does its argument, as written, declare it throws nothing?
         $promised = [];
         foreach ($acceptor->getParameters() as $position => $parameter) {
-            if (isset($asked[$parameter->getName()])) {
+            if (in_array($parameter->getName(), $asked, true)) {
                 $arg = self::argument($args, $parameter->getName(), $position);
                 $promised[$parameter->getName()] = $arg !== null && $this->declaresNothing($arg, $scope);
             }

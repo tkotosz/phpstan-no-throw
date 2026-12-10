@@ -9,24 +9,27 @@ use PhpParser\Node\Expr;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\AttributeReflection;
 use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\ExtendedMethodReflection;
+use PHPStan\Reflection\FunctionReflection;
 
 /**
- * What declares that code throws nothing: `@throws void`, or one of the attributes the
- * configuration lists (`noThrow.attributes`). Each answer is the marker found, as people
- * read it (`#[NoThrow]`, `@throws void`), or null.
+ * What declares that code throws nothing: `@throws void` (or `@phpstan-throws void`),
+ * `tkotosz/no-throw`'s attribute, or one of the attributes the configuration lists
+ * (`noThrow.attributes`). Each answer is the marker found, as people read it (`#[NoThrow]`,
+ * `@throws void`), or null.
  */
 final readonly class Markers
 {
-    /** The attribute every project has: `tkotosz/no-throw`'s (known by name: the package is not needed here). */
+    /** `tkotosz/no-throw`'s attribute, known without configuration (by name: the package is not needed here). */
     public const string NO_THROW = 'Tkotosz\\NoThrow\\NoThrow';
 
-    /** @var list<string> the attribute classes that mean "throws nothing" */
+    /** @var array<string> the attribute classes that mean "throws nothing" */
     private array $attributes;
 
     /** @param list<string> $attributes more attribute classes that mean "throws nothing" (configured) */
     public function __construct(array $attributes)
     {
-        $this->attributes = array_values(array_unique([self::NO_THROW, ...$attributes]));
+        $this->attributes = array_unique([self::NO_THROW, ...$attributes]);
     }
 
     /** The markers, as a reminder in a message: `#[NoThrow] or @throws void`. */
@@ -36,43 +39,43 @@ final readonly class Markers
     }
 
     /**
-     * On code as written: a closure, an arrow function, a function, a method.
-     *
-     * @param array<Node\AttributeGroup> $groups
+     * On a function or a method, as PHPStan reflects it: one of its attributes, or `@throws void`
+     * (PHPStan also reads `@phpstan-throws void`, and a method without a `@throws` tag of its own
+     * takes the one of the method it overrides or implements).
      */
-    public function onNode(array $groups, ?string $doc): ?string
+    public function onFunction(FunctionReflection|ExtendedMethodReflection $function): ?string
     {
-        foreach ($groups as $group) {
+        return $this->inAttributes($function->getAttributes())
+            ?? ($function->getThrowType()?->isVoid()->yes() === true ? '@throws void' : null);
+    }
+
+    /** On a closure or an arrow function as written: its attributes, and its PHPDoc wherever it was put. */
+    public function onClosure(Expr\Closure|Expr\ArrowFunction $closure, Scope $scope): ?string
+    {
+        foreach ($closure->attrGroups as $group) {
             foreach ($group->attrs as $attribute) {
                 if (in_array($attribute->name->toString(), $this->attributes, true)) {
                     return self::shown($attribute->name->toString());
                 }
             }
         }
+        $doc = self::docBefore($closure, $scope);
 
         // the tag at the start of a PHPDoc line (after `/**` or `*`), not a mention of it in prose
-        return $doc !== null && preg_match('~(?:^|\n)\s*(?:/\*\*|\*)\s*@throws\s+void\b~', $doc) === 1 ? '@throws void' : null;
+        return $doc !== null && preg_match('~(?:^|\n)\s*(?:/\*\*|\*)\s*@(?:phpstan-)?throws\s+void\b~', $doc) === 1 ? '@throws void' : null;
     }
 
-    /** On a closure or an arrow function as written: its attributes, and its PHPDoc wherever it was put. */
-    public function onClosure(Expr\Closure|Expr\ArrowFunction $closure, Scope $scope): ?string
+    /** On a method of a class: on the method itself (see onFunction), or for `__invoke`, on the class. */
+    public function onMethod(ClassReflection $class, ExtendedMethodReflection $method): ?string
     {
-        return $this->onNode($closure->attrGroups, self::docBefore($closure, $scope));
+        return $this->onFunction($method)
+            ?? ($method->getName() === '__invoke' ? $this->inAttributes($class->getAttributes()) : null);
     }
 
     /** On a class's `__invoke` (or the class), as reflection sees it. */
     public function onInvokable(ClassReflection $class): ?string
     {
-        if (!$class->hasNativeMethod('__invoke')) {
-            return null;
-        }
-        $invoke = $class->getNativeMethod('__invoke');
-        $found = $this->inAttributes([...$class->getAttributes(), ...$invoke->getAttributes()]);
-        if ($found !== null) {
-            return $found;
-        }
-
-        return $invoke->getThrowType()?->isVoid()->yes() === true ? '@throws void' : null;
+        return $class->hasNativeMethod('__invoke') ? $this->onMethod($class, $class->getNativeMethod('__invoke')) : null;
     }
 
     /** @param list<AttributeReflection> $attributes */
@@ -88,21 +91,17 @@ final readonly class Markers
     }
 
     /**
-     * A closure's PHPDoc: its own, or (written inside an argument list, where the parser gives it to
-     * the argument) the doc comment just before it in the file.
+     * A closure's PHPDoc: the doc comment just before it in the file. Read from the file, because
+     * inside an argument list the parser gives the comment to the argument, not to the closure. In a
+     * trait, the file is the trait's: the scope's file is the one of the class using it.
      */
     private static function docBefore(Expr\Closure|Expr\ArrowFunction $closure, Scope $scope): ?string
     {
-        $own = $closure->getDocComment();
-        if ($own !== null) {
-            return $own->getText();
-        }
-        $source = @file_get_contents($scope->getFile());
-        $start = $closure->getStartFilePos();
-        if ($source === false || $start < 0) {
+        $source = file_get_contents($scope->getTraitReflection()?->getFileName() ?? $scope->getFile());
+        if ($source === false) {
             return null;
         }
-        $before = rtrim(substr($source, 0, $start));
+        $before = rtrim(substr($source, 0, $closure->getStartFilePos()));
 
         return str_ends_with($before, '*/') && preg_match('~/\*\*(?:(?!\*/).)*\*/$~s', $before, $match) === 1 ? $match[0] : null;
     }

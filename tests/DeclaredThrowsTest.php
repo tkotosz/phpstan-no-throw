@@ -5,21 +5,17 @@ declare(strict_types=1);
 namespace Tkotosz\PHPStan\NoThrow\Tests;
 
 use PHPStan\Testing\TypeInferenceTestCase;
-use PHPUnit\Framework\Attributes\DataProvider;
 
 /** Each `assertType()` in tests/data/declared-throws.php, as PHPStan works it out with the extension. */
 final class DeclaredThrowsTest extends TypeInferenceTestCase
 {
-    /** @return iterable<mixed> */
-    public static function assertions(): iterable
+    // analysed in the test, not in a data provider: code run by a data provider counts as covered by
+    // no test, and mutation testing would not run this test against it
+    public function testTheTypeIsWorkedOut(): void
     {
-        yield from self::gatherAssertTypes(__DIR__ . '/data/declared-throws.php');
-    }
-
-    #[DataProvider('assertions')]
-    public function testTheTypeIsWorkedOut(string $assertType, string $file, mixed ...$args): void
-    {
-        $this->assertFileAsserts($assertType, $file, ...$args);
+        foreach (self::gatherAssertTypes(__DIR__ . '/data/declared-throws.php') as $assertion) {
+            $this->assertFileAsserts(...$assertion);
+        }
     }
 
     public static function getAdditionalConfigFiles(): array
