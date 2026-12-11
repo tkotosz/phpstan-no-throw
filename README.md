@@ -210,7 +210,8 @@ includes:
     - vendor/tkotosz/phpstan-no-throw/extension.neon
 ```
 
-Requires PHP 8.4 or later and PHPStan 2.4 or later.
+Requires PHP 8.4 or later and PHPStan 2.4 or later; installs `thecodingmachine/safe` (PHP's
+functions throwing where they would return `false`).
 
 ## Notes
 

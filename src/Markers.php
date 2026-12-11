@@ -12,6 +12,9 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ExtendedMethodReflection;
 use PHPStan\Reflection\FunctionReflection;
 
+use function Safe\file_get_contents;
+use function Safe\preg_match;
+
 /**
  * What declares that code throws nothing: `@throws void` (or `@phpstan-throws void`),
  * `tkotosz/no-throw`'s attribute, or one of the attributes the configuration lists
@@ -102,14 +105,14 @@ final readonly class Markers
     private static function docBefore(Expr\Closure|Expr\ArrowFunction $closure, Scope $scope): ?string
     {
         $source = file_get_contents($scope->getTraitReflection()?->getFileName() ?? $scope->getFile());
-        if ($source === false) {
-            return null;
-        }
         $before = rtrim(substr($source, 0, $closure->getStartFilePos()));
 
-        return str_ends_with($before, '*/') && preg_match('~/\*\*(?:(?!\*/).)*\*/$~s', $before, $match) === 1
-            ? $match[0]
-            : null;
+        if (!str_ends_with($before, '*/') || preg_match('~/\*\*(?:(?!\*/).)*\*/$~s', $before, $match) !== 1) {
+            return null;
+        }
+
+        // the whole match: Safe's preg_match() doesn't tell PHPStan what it holds
+        return is_string($match[0] ?? null) ? $match[0] : null;
     }
 
     private static function shown(string $attribute): string
