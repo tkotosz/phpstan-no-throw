@@ -23,7 +23,8 @@ use PHPStan\Type\VerbosityLevel;
  * declares it throws nothing (a configured attribute, or `@throws void`): then never. Filled in at
  * the call, from the argument as written (CallSiteDeclaredThrows); not filled in, T.
  */
-// @phpstan-ignore phpstanApi.interface (as PHPStan's guide to late-resolvable types shows: may need a change in a minor PHPStan version)
+// as PHPStan's guide to late-resolvable types shows: may need a change in a minor PHPStan version
+// @phpstan-ignore phpstanApi.interface
 final class DeclaredThrowsType implements CompoundType, LateResolvableType
 {
     use LateResolvableTypeTrait;

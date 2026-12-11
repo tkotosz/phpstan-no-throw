@@ -52,8 +52,17 @@ final readonly class NoThrowArrowFunctionRule implements Rule
             return [];
         }
         $errors = [];
-        foreach (new NodeFinder()->find($node->expr, static fn (Node $inner): bool => isset(self::MAY_THROW[$inner::class])) as $inner) {
-            $errors[] = RuleErrorBuilder::message(sprintf('The arrow function is %s but %s. PHPStan cannot check an arrow function call by call: use a closure, or a class.', $marker, self::MAY_THROW[$inner::class]))
+        $found = new NodeFinder()->find(
+            $node->expr,
+            static fn (Node $inner): bool => isset(self::MAY_THROW[$inner::class]),
+        );
+        foreach ($found as $inner) {
+            $errors[] = RuleErrorBuilder::message(sprintf(
+                'The arrow function is %s but %s. '
+                . 'PHPStan cannot check an arrow function call by call: use a closure, or a class.',
+                $marker,
+                self::MAY_THROW[$inner::class],
+            ))
                 ->line($inner->getStartLine())
                 ->identifier('noThrow.arrowFunction')
                 ->build();

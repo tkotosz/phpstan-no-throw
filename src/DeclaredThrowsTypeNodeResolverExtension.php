@@ -24,11 +24,20 @@ final class DeclaredThrowsTypeNodeResolverExtension implements TypeNodeResolverE
 
     public function resolve(TypeNode $typeNode, NameScope $nameScope): ?Type
     {
-        if (!$typeNode instanceof GenericTypeNode || (string) $typeNode->type !== 'DeclaredThrows' || \count($typeNode->genericTypes) !== 2) {
+        if (
+            !$typeNode instanceof GenericTypeNode
+            || (string) $typeNode->type !== 'DeclaredThrows'
+            || \count($typeNode->genericTypes) !== 2
+        ) {
             return null;
         }
         $parameter = $this->resolver->resolve($typeNode->genericTypes[0], $nameScope)->getConstantStrings()[0] ?? null;
 
-        return $parameter === null ? null : new DeclaredThrowsType($parameter->getValue(), $this->resolver->resolve($typeNode->genericTypes[1], $nameScope));
+        return $parameter === null
+            ? null
+            : new DeclaredThrowsType(
+                $parameter->getValue(),
+                $this->resolver->resolve($typeNode->genericTypes[1], $nameScope),
+            );
     }
 }

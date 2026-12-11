@@ -62,7 +62,9 @@ final readonly class Markers
         $doc = self::docBefore($closure, $scope);
 
         // the tag at the start of a PHPDoc line (after `/**` or `*`), not a mention of it in prose
-        return $doc !== null && preg_match('~(?:^|\n)\s*(?:/\*\*|\*)\s*@(?:phpstan-)?throws\s+void\b~', $doc) === 1 ? '@throws void' : null;
+        return $doc !== null && preg_match('~(?:^|\n)\s*(?:/\*\*|\*)\s*@(?:phpstan-)?throws\s+void\b~', $doc) === 1
+            ? '@throws void'
+            : null;
     }
 
     /** On a method of a class: on the method itself (see onFunction), or for `__invoke`, on the class. */
@@ -75,7 +77,9 @@ final readonly class Markers
     /** On a class's `__invoke` (or the class), as reflection sees it. */
     public function onInvokable(ClassReflection $class): ?string
     {
-        return $class->hasNativeMethod('__invoke') ? $this->onMethod($class, $class->getNativeMethod('__invoke')) : null;
+        return $class->hasNativeMethod('__invoke')
+            ? $this->onMethod($class, $class->getNativeMethod('__invoke'))
+            : null;
     }
 
     /** @param list<AttributeReflection> $attributes */
@@ -103,7 +107,9 @@ final readonly class Markers
         }
         $before = rtrim(substr($source, 0, $closure->getStartFilePos()));
 
-        return str_ends_with($before, '*/') && preg_match('~/\*\*(?:(?!\*/).)*\*/$~s', $before, $match) === 1 ? $match[0] : null;
+        return str_ends_with($before, '*/') && preg_match('~/\*\*(?:(?!\*/).)*\*/$~s', $before, $match) === 1
+            ? $match[0]
+            : null;
     }
 
     private static function shown(string $attribute): string

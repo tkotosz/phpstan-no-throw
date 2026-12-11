@@ -29,6 +29,8 @@ final readonly class NoThrowClosureRule implements Rule
     {
         $marker = $this->markers->onClosure($node->getClosureExpr(), $scope);
 
-        return $marker !== null ? $this->check->check('The closure', $marker, $node->getStatementResult()->getThrowPoints()) : [];
+        return $marker !== null
+            ? $this->check->check('The closure', $marker, $node->getStatementResult()->getThrowPoints())
+            : [];
     }
 }

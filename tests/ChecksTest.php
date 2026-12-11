@@ -47,7 +47,12 @@ final class ChecksTest extends RuleTestCase
             ["$class\\Reported::__invoke() is #[Quiet] but throws DivisionByZeroError.", 44],
             ['The closure is #[Quiet] but throws RuntimeException.', 49],
             ["The arrow function is #[Quiet] but calls a function. $arrow", 55],
-            ["$class\\CallsAClosure::__invoke() is #[Quiet] but calls a closure: what the closure calls cannot be checked from where it is called; use a method declaring it throws nothing.", 65],
+            [
+                "$class\\CallsAClosure::__invoke() is #[Quiet] but calls a closure: "
+                . 'what the closure calls cannot be checked from where it is called; '
+                . 'use a method declaring it throws nothing.',
+                65,
+            ],
             ["$class\\declaredQuiet() is @throws void but calls helper(), $says", 73],
             ["The arrow function is @throws void but calls a function. $arrow", 76],
             ["$class\\knownByDefault() is #[NoThrow] but calls helper(), $says", 89],
@@ -66,7 +71,11 @@ final class ChecksTest extends RuleTestCase
     public function testAClosureInATraitIsReadFromTheTraitsFile(): void
     {
         $this->analyse([__DIR__ . '/data/trait/KeepsWork.php', __DIR__ . '/data/trait/UsesKeepsWork.php'], [
-            ['The closure is @throws void but calls Tkotosz\PHPStan\NoThrow\Tests\Data\Claims\helper(), which does not say it throws nothing (#[NoThrow] or #[Quiet] or @throws void).', 17],
+            [
+                'The closure is @throws void but calls Tkotosz\PHPStan\NoThrow\Tests\Data\Claims\helper(), '
+                . 'which does not say it throws nothing (#[NoThrow] or #[Quiet] or @throws void).',
+                17,
+            ],
         ]);
     }
 

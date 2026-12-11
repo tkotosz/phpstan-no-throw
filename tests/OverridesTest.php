@@ -25,12 +25,16 @@ final class OverridesTest extends RuleTestCase
     {
         $data = 'Tkotosz\PHPStan\NoThrow\Tests\Data\Overrides';
         $markers = '(#[NoThrow] or #[Quiet] or @throws void)';
+        $itself = "but does not declare it throws nothing itself $markers.";
         $this->analyse([__DIR__ . '/data/overrides.php'], [
-            ["$data\\Forgets::run() implements $data\\Runs::run(), which is #[Quiet], but does not declare it throws nothing itself $markers.", 23],
-            ["$data\\RunsToo::run() implements $data\\Runs::run(), which is #[Quiet], but does not declare it throws nothing itself $markers.", 28],
-            ["$data\\Child::go() overrides $data\\Base::go(), which is #[Quiet], but does not declare it throws nothing itself $markers.", 45],
-            ["$data\\InvokableChild::__invoke() overrides $data\\Invokable::__invoke(), which is #[Quiet], but does not declare it throws nothing itself $markers.", 78],
-            ["$data\\Shouts::hush() implements $data\\Silent::hush(), which is @throws void, but does not declare it throws nothing itself $markers.", 102],
+            ["$data\\Forgets::run() implements $data\\Runs::run(), which is #[Quiet], $itself", 23],
+            ["$data\\RunsToo::run() implements $data\\Runs::run(), which is #[Quiet], $itself", 28],
+            ["$data\\Child::go() overrides $data\\Base::go(), which is #[Quiet], $itself", 45],
+            [
+                "$data\\InvokableChild::__invoke() overrides $data\\Invokable::__invoke(), which is #[Quiet], $itself",
+                78,
+            ],
+            ["$data\\Shouts::hush() implements $data\\Silent::hush(), which is @throws void, $itself", 102],
         ]);
     }
 

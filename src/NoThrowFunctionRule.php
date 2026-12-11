@@ -30,6 +30,8 @@ final readonly class NoThrowFunctionRule implements Rule
         $function = $node->getFunctionReflection();
         $marker = $this->markers->onFunction($function);
 
-        return $marker !== null ? $this->check->check($function->getName() . '()', $marker, $node->getStatementResult()->getThrowPoints()) : [];
+        return $marker !== null
+            ? $this->check->check($function->getName() . '()', $marker, $node->getStatementResult()->getThrowPoints())
+            : [];
     }
 }

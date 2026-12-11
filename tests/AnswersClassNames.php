@@ -18,12 +18,18 @@ final class AnswersClassNames implements ExpressionTypeResolverExtension
 {
     public function getType(Expr $expr, Scope $scope): ?Type
     {
-        if (!$expr instanceof Expr\MethodCall || !$expr->name instanceof \PhpParser\Node\Identifier || $expr->name->toString() !== 'run'
-            || $scope->getType($expr->var)->getObjectClassNames() !== [Data\Unsettled\Later::class]) {
+        if (
+            !$expr instanceof Expr\MethodCall
+            || !$expr->name instanceof \PhpParser\Node\Identifier
+            || $expr->name->toString() !== 'run'
+            || $scope->getType($expr->var)->getObjectClassNames() !== [Data\Unsettled\Later::class]
+        ) {
             return null;
         }
         $arg = $expr->getArgs()[0] ?? null;
 
-        return $arg !== null && $scope->getType($arg->value)->isClassString()->yes() ? new ConstantStringType('answered by another extension') : null;
+        return $arg !== null && $scope->getType($arg->value)->isClassString()->yes()
+            ? new ConstantStringType('answered by another extension')
+            : null;
     }
 }

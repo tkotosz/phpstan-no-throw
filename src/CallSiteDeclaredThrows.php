@@ -42,13 +42,16 @@ final readonly class CallSiteDeclaredThrows implements ExpressionTypeResolverExt
         }
         $asked = [];
         foreach ($variants as $variant) {
-            TypeTraverser::map($variant->getReturnType(), static function (Type $type, callable $traverse) use (&$asked): Type {
-                if ($type instanceof DeclaredThrowsType) {
-                    $asked[] = $type->parameter;
-                }
+            TypeTraverser::map(
+                $variant->getReturnType(),
+                static function (Type $type, callable $traverse) use (&$asked): Type {
+                    if ($type instanceof DeclaredThrowsType) {
+                        $asked[] = $type->parameter;
+                    }
 
-                return $traverse($type);
-            });
+                    return $traverse($type);
+                },
+            );
         }
         if ($asked === []) {
             return null;
@@ -66,9 +69,12 @@ final readonly class CallSiteDeclaredThrows implements ExpressionTypeResolverExt
                 $promised[$parameter->getName()] = $arg !== null && $this->declaresNothing($arg, $scope);
             }
         }
-        $answered = TypeTraverser::map($acceptor->getReturnType(), static fn (Type $type, callable $traverse): Type => $type instanceof DeclaredThrowsType
-            ? $type->answer($promised[$type->parameter] ?? false)
-            : $traverse($type));
+        $answered = TypeTraverser::map(
+            $acceptor->getReturnType(),
+            static fn (Type $type, callable $traverse): Type => $type instanceof DeclaredThrowsType
+                ? $type->answer($promised[$type->parameter] ?? false)
+                : $traverse($type),
+        );
 
         return TypeUtils::resolveLateResolvableTypes($answered);
     }
@@ -78,9 +84,17 @@ final readonly class CallSiteDeclaredThrows implements ExpressionTypeResolverExt
     {
         if ($expr instanceof Expr\MethodCall && $expr->name instanceof Identifier) {
             $on = $scope->getType($expr->var);
-        } elseif ($expr instanceof Expr\StaticCall && $expr->name instanceof Identifier && $expr->class instanceof Name) {
+        } elseif (
+            $expr instanceof Expr\StaticCall
+            && $expr->name instanceof Identifier
+            && $expr->class instanceof Name
+        ) {
             $on = new ObjectType($scope->resolveName($expr->class));
-        } elseif ($expr instanceof Expr\FuncCall && $expr->name instanceof Name && $this->reflection->hasFunction($expr->name, $scope)) {
+        } elseif (
+            $expr instanceof Expr\FuncCall
+            && $expr->name instanceof Name
+            && $this->reflection->hasFunction($expr->name, $scope)
+        ) {
             return $this->reflection->getFunction($expr->name, $scope)->getVariants();
         } else {
             return null;

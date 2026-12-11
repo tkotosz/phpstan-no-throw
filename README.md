@@ -230,6 +230,7 @@ Requires PHP 8.4 or later and PHPStan 2.4 or later.
 composer install
 vendor/bin/phpunit                 # the checks (RuleTestCase) and DeclaredThrows (TypeInferenceTestCase)
 vendor/bin/phpstan analyse         # level max
+vendor/bin/phpcs                   # code style (PSR-12); vendor/bin/phpcbf fixes it
 infection                          # mutation testing (needs pcov or Xdebug)
 ```
 

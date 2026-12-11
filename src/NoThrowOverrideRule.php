@@ -34,7 +34,11 @@ final readonly class NoThrowOverrideRule implements Rule
         $class = $node->getClassReflection();
         $method = $node->getMethodReflection();
         $name = $method->getName();
-        if ($method->isPrivate() || strtolower($name) === '__construct' || $this->markers->onMethod($class, $method) !== null) {
+        if (
+            $method->isPrivate()
+            || strtolower($name) === '__construct'
+            || $this->markers->onMethod($class, $method) !== null
+        ) {
             return [];
         }
         $parent = $class->getParentClass();
@@ -43,7 +47,9 @@ final readonly class NoThrowOverrideRule implements Rule
                 continue;
             }
             $overridden = $ancestor->getNativeMethod($name);
-            $marker = $overridden->isPrivate() ? null : $this->markers->onMethod($overridden->getDeclaringClass(), $overridden);
+            $marker = $overridden->isPrivate()
+                ? null
+                : $this->markers->onMethod($overridden->getDeclaringClass(), $overridden);
             if ($marker !== null) {
                 return [
                     RuleErrorBuilder::message(sprintf(

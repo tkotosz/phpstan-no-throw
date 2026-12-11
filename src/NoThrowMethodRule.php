@@ -32,6 +32,12 @@ final readonly class NoThrowMethodRule implements Rule
         $method = $node->getMethodReflection();
         $marker = $this->markers->onMethod($class, $method);
 
-        return $marker !== null ? $this->check->check($class->getName() . '::' . $method->getName() . '()', $marker, $node->getStatementResult()->getThrowPoints()) : [];
+        return $marker !== null
+            ? $this->check->check(
+                $class->getName() . '::' . $method->getName() . '()',
+                $marker,
+                $node->getStatementResult()->getThrowPoints(),
+            )
+            : [];
     }
 }

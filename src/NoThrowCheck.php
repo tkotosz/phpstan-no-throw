@@ -25,8 +25,11 @@ use PHPStan\Type\VerbosityLevel;
  */
 final readonly class NoThrowCheck
 {
-    public function __construct(private ReflectionProvider $reflection, private Markers $markers, private bool $trustBuiltins)
-    {
+    public function __construct(
+        private ReflectionProvider $reflection,
+        private Markers $markers,
+        private bool $trustBuiltins,
+    ) {
     }
 
     /**
@@ -38,17 +41,33 @@ final readonly class NoThrowCheck
         $errors = [];
         foreach ($points as $point) {
             if ($point->isExplicit()) {
-                $errors[] = RuleErrorBuilder::message(sprintf('%s is %s but throws %s.', $what, $marker, $point->getType()->describe(VerbosityLevel::typeOnly())))
+                $errors[] = RuleErrorBuilder::message(sprintf(
+                    '%s is %s but throws %s.',
+                    $what,
+                    $marker,
+                    $point->getType()->describe(VerbosityLevel::typeOnly()),
+                ))
                     ->line($point->getNode()->getStartLine())
                     ->identifier('noThrow.throws')
                     ->build();
             } elseif (self::callsAClosure($point)) {
-                $errors[] = RuleErrorBuilder::message(sprintf('%s is %s but calls a closure: what the closure calls cannot be checked from where it is called; use a method declaring it throws nothing.', $what, $marker))
+                $errors[] = RuleErrorBuilder::message(sprintf(
+                    '%s is %s but calls a closure: what the closure calls cannot be checked from where it is called; '
+                    . 'use a method declaring it throws nothing.',
+                    $what,
+                    $marker,
+                ))
                     ->line($point->getNode()->getStartLine())
                     ->identifier('noThrow.closureCall')
                     ->build();
             } elseif (!$this->trusted($point)) {
-                $errors[] = RuleErrorBuilder::message(sprintf('%s is %s but calls %s, which does not say it throws nothing (%s).', $what, $marker, self::callee($point), $this->markers->listed()))
+                $errors[] = RuleErrorBuilder::message(sprintf(
+                    '%s is %s but calls %s, which does not say it throws nothing (%s).',
+                    $what,
+                    $marker,
+                    self::callee($point),
+                    $this->markers->listed(),
+                ))
                     ->line($point->getNode()->getStartLine())
                     ->identifier('noThrow.mayThrow')
                     ->build();
@@ -84,7 +103,8 @@ final readonly class NoThrowCheck
         return match (true) {
             $call instanceof Expr\FuncCall => $this->trustedFunctionCall($call, $scope),
             $call instanceof Expr\New_ => $this->trustedNew($call, $scope),
-            $call instanceof Expr\MethodCall, $call instanceof Expr\StaticCall => $this->trustedMethodCall($call, $scope),
+            $call instanceof Expr\MethodCall,
+            $call instanceof Expr\StaticCall => $this->trustedMethodCall($call, $scope),
             default => false,
         };
     }
@@ -101,7 +121,8 @@ final readonly class NoThrowCheck
         }
         $function = $this->reflection->getFunction($call->name, $scope);
 
-        return ($this->trustBuiltins && $function->isBuiltin()) || $this->markers->inAttributes($function->getAttributes()) !== null;
+        return ($this->trustBuiltins && $function->isBuiltin())
+            || $this->markers->inAttributes($function->getAttributes()) !== null;
     }
 
     private function trustedNew(Expr\New_ $call, Scope $scope): bool
@@ -115,7 +136,8 @@ final readonly class NoThrowCheck
         }
         $constructor = $class->getConstructor();
 
-        return ($this->trustBuiltins && self::isYes($constructor->isBuiltin())) || $this->markers->inAttributes($constructor->getAttributes()) !== null;
+        return ($this->trustBuiltins && self::isYes($constructor->isBuiltin()))
+            || $this->markers->inAttributes($constructor->getAttributes()) !== null;
     }
 
     /** Trusted if the method declares it throws nothing on every class the call may go to. */
@@ -136,7 +158,12 @@ final readonly class NoThrowCheck
                 return false;
             }
             $method = $class->getMethod($call->name->toString(), $scope);
-            if (!(($this->trustBuiltins && self::isYes($method->isBuiltin())) || $this->markers->onMethod($method->getDeclaringClass(), $method) !== null)) {
+            if (
+                !(
+                    ($this->trustBuiltins && self::isYes($method->isBuiltin()))
+                    || $this->markers->onMethod($method->getDeclaringClass(), $method) !== null
+                )
+            ) {
                 return false;
             }
         }
@@ -155,7 +182,9 @@ final readonly class NoThrowCheck
     {
         $call = $point->getNode();
         $name = match (true) {
-            $call instanceof Expr\FuncCall, $call instanceof Expr\MethodCall, $call instanceof Expr\StaticCall => $call->name,
+            $call instanceof Expr\FuncCall,
+            $call instanceof Expr\MethodCall,
+            $call instanceof Expr\StaticCall => $call->name,
             $call instanceof Expr\New_ => $call->class,
             default => null,
         };
