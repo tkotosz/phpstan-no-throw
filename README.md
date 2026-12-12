@@ -231,7 +231,7 @@ functions throwing where they would return `false`).
 composer install
 vendor/bin/phpunit                 # the checks (RuleTestCase) and DeclaredThrows (TypeInferenceTestCase)
 vendor/bin/phpstan analyse         # level max
-vendor/bin/phpcs                   # code style (PSR-12); vendor/bin/phpcbf fixes it
+vendor/bin/phpcs                   # code style (PSR-12, classes imported with use); vendor/bin/phpcbf fixes it
 infection                          # mutation testing (needs pcov or Xdebug)
 ```
 

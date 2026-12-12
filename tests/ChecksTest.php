@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tkotosz\PHPStan\NoThrow\Tests;
 
+use PhpParser\Node;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 use Tkotosz\PHPStan\NoThrow\NoThrowArrowFunctionRule;
@@ -14,7 +15,7 @@ use Tkotosz\PHPStan\NoThrow\NoThrowMethodRule;
 /**
  * Every claim to throw nothing in tests/data/claims.php checked, by all four rules at once.
  *
- * @extends RuleTestCase<Rule<\PhpParser\Node>>
+ * @extends RuleTestCase<Rule<Node>>
  */
 final class ChecksTest extends RuleTestCase
 {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tkotosz\PHPStan\NoThrow\Tests;
 
 use PhpParser\Node\Expr;
+use PhpParser\Node\Identifier;
 use PHPStan\Analyser\Scope;
 use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\ExpressionTypeResolverExtension;
@@ -20,7 +21,7 @@ final class AnswersClassNames implements ExpressionTypeResolverExtension
     {
         if (
             !$expr instanceof Expr\MethodCall
-            || !$expr->name instanceof \PhpParser\Node\Identifier
+            || !$expr->name instanceof Identifier
             || $expr->name->toString() !== 'run'
             || $scope->getType($expr->var)->getObjectClassNames() !== [Data\Unsettled\Later::class]
         ) {

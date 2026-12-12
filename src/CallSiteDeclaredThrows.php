@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tkotosz\PHPStan\NoThrow;
 
+use Closure;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Identifier;
@@ -79,7 +80,7 @@ final readonly class CallSiteDeclaredThrows implements ExpressionTypeResolverExt
         return TypeUtils::resolveLateResolvableTypes($answered);
     }
 
-    /** @return list<\PHPStan\Reflection\ParametersAcceptor>|null the called function's or method's variants; null: not a call this answers */
+    /** @return list<ParametersAcceptor>|null the called function's or method's variants; null: not a call this answers */
     private function variants(Expr $expr, Scope $scope): ?array
     {
         if ($expr instanceof Expr\MethodCall && $expr->name instanceof Identifier) {
@@ -140,7 +141,7 @@ final readonly class CallSiteDeclaredThrows implements ExpressionTypeResolverExt
         }
         $classes = $scope->getType($value)->getObjectClassReflections();
         foreach ($classes as $class) {
-            if ($class->getName() === \Closure::class || $this->markers->onInvokable($class) === null) {
+            if ($class->getName() === Closure::class || $this->markers->onInvokable($class) === null) {
                 return false;
             }
         }

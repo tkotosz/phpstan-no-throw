@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tkotosz\PHPStan\NoThrow;
 
+use Closure;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PHPStan\Analyser\Scope;
@@ -86,7 +87,7 @@ final readonly class NoThrowCheck
             return false;
         }
         foreach ($point->getScope()->getType($call->name)->getObjectClassReflections() as $class) {
-            if ($class->getName() === \Closure::class) {
+            if ($class->getName() === Closure::class) {
                 return true;
             }
         }

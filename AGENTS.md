@@ -14,8 +14,8 @@ called as their `Safe\` versions). It follows the package skeleton
 - Static analysis: `vendor/bin/phpstan analyse` (level max, `src/` and `tests/`; with the
   deprecation rules, the PHPUnit extension, the strict rules with `?:` allowed, and
   thecodingmachine/safe's rule).
-- Code style: `vendor/bin/phpcs` (PSR-12), `vendor/bin/phpcbf` fixes what it reports; long lines
-  are wrapped by hand.
+- Code style: `vendor/bin/phpcs` (PSR-12, and classes imported with `use`, root-namespace ones too),
+  `vendor/bin/phpcbf` fixes what it reports; long lines are wrapped by hand.
 - Mutation testing: `infection` (CI: PHP 8.4 with pcov); at least the share of covered mutants set
   in `infection.json5` must be caught.
 - CI (`.github/workflows/ci.yml`): its job names are the required checks of the "CI must pass"
