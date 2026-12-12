@@ -132,8 +132,8 @@ final class SystemClock implements Clock
 ### Catching exceptions
 
 An exception caught in the body is not thrown. A known exception can be caught by its class
-(`catch (\JsonException)` clears `json_decode()` with the throw flag). A call into code that does
-not declare it throws nothing may throw anything, so only `catch (\Throwable)` clears it:
+(`catch (JsonException)` clears `json_decode()` with the throw flag). A call into code that does
+not declare it throws nothing may throw anything, so only `catch (Throwable)` clears it:
 
 ```php
 /** @throws void */
@@ -141,7 +141,7 @@ function nameOrNull(int $id): ?string
 {
     try {
         return load($id)->name;
-    } catch (\Throwable) {
+    } catch (Throwable) {
         return null;
     }
 }
