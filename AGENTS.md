@@ -19,8 +19,7 @@ called as their `Safe\` versions). It follows the package skeleton
 - Mutation testing: `infection` (CI: PHP 8.4 with pcov); at least the share of covered mutants set
   in `infection.json5` must be caught. In CI a pull request mutates only the lines it changes
   (`--git-diff-lines --git-diff-base=origin/main --ignore-msi-with-no-mutations`, the same locally
-  on a branch); a push to `main` and the weekly run mutate all of `src/`, and an escaped mutant
-  found there is fixed in a pull request of its own.
+  on a branch); CI never mutates all of `src/`.
 - CI (`.github/workflows/ci.yml`): its job names are the required checks of the "CI must pass"
   ruleset; renaming a job or changing the matrix means updating the ruleset. Dependabot watches
   the GitHub Actions and, weekly, new major versions of the dependencies.
